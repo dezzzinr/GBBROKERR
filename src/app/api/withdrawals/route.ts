@@ -86,7 +86,6 @@ export async function POST(request: NextRequest) {
       }
       const blocked = blockedActionMessage(wallet, "withdraw");
       if (blocked) throw new Error(blocked);
-      if (Number(wallet.profitBalance) > 0) throw new Error("Move all profits to Capital before requesting a withdrawal.");
       if (Number(wallet.cashBalance) < amount) throw new Error("Insufficient available balance.");
       await tx.update(users).set({ cashBalance: sql`${users.cashBalance} - ${amount}` }).where(eq(users.id, user.id));
       const [row] = await tx.insert(withdrawalRequests).values({ id: requestId, userId: user.id, method, methodLabel, amount: amount.toFixed(2), destination, note, status: "pending" }).returning({ id: withdrawalRequests.id });
@@ -99,7 +98,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Withdrawals POST:", error);
     const message = error instanceof Error ? error.message : "";
-    if (["Account not found.", "Move all profits to Capital before requesting a withdrawal.", "Insufficient available balance.", "This request ID was already used for different withdrawal details. Check your request history."].includes(message) || message.startsWith("Verify your email") || message.startsWith("Your account is suspended") || message.startsWith("Withdrawals are currently disabled") || message.startsWith("Create a free account")) return bad(message);
+    if (["Account not found.", "Insufficient available balance.", "This request ID was already used for different withdrawal details. Check your request history."].includes(message) || message.startsWith("Verify your email") || message.startsWith("Your account is suspended") || message.startsWith("Withdrawals are currently disabled") || message.startsWith("Create a free account")) return bad(message);
     return bad("Withdrawal status is uncertain. Retry without changing your details, or check your request history.", 500);
   }
 }

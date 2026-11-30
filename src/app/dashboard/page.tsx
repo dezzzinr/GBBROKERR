@@ -823,7 +823,6 @@ function HomePageInner() {
   const submitWithdrawal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!requireRealAccount() || withdrawalSubmitting) return;
-    if (data.user.profitBalance > 0) return notify("Move all profits to Capital before requesting a withdrawal.", true);
     const raw = withdrawalAmount.trim();
     if (!/^\d+(\.\d{1,2})?$/.test(raw) || Number(raw) < 1 || Number(raw) > 10000000) return notify("Enter an amount from $1 to $10,000,000 with up to two decimal places.", true);
     const amount = Number(raw);
@@ -831,7 +830,7 @@ function HomePageInner() {
     const parsed = formatWithdrawalDestination(withdrawalMethod, withdrawalDetails);
     if (parsed.error) return notify(parsed.error, true);
     if (withdrawalMethod === "other" && withdrawalMethodLabelInput.trim().length < 2) return notify("Enter the platform name.", true);
-    if (!(await confirm({ title: withdrawalRequestId ? "Retry withdrawal request?" : "Submit withdrawal request?", message: `${money(amount)} via ${WITHDRAWAL_METHODS.find(m => m.id === withdrawalMethod)?.label}. Check the payout details carefully. Capital is reserved immediately, and released if rejected. The admin sends payouts manually.${withdrawalRequestId ? " Retry only with the same details as the previous attempt." : ""}`, confirmLabel: withdrawalRequestId ? "Retry safely" : "Submit request", danger: true }))) return;
+    if (!(await confirm({ title: withdrawalRequestId ? "Retry withdrawal request?" : "Submit withdrawal request?", message: `${money(amount)} via ${WITHDRAWAL_METHODS.find(m => m.id === withdrawalMethod)?.label}. Check the payout details carefully. Capital is reserved while your request is reviewed. A payout is sent only after approval; reserved funds are released if rejected.${withdrawalRequestId ? " Retry only with the same details as the previous attempt." : ""}`, confirmLabel: withdrawalRequestId ? "Retry safely" : "Submit request", danger: true }))) return;
     const requestId = withdrawalRequestId ?? crypto.randomUUID();
     try {
       sessionStorage.setItem(`withdrawal-request:${data.user.id}`, requestId);
@@ -863,7 +862,7 @@ function HomePageInner() {
       const checkResult = await check.json();
       if (await handleDenial(check, checkResult)) return;
       if (!check.ok) throw new Error(checkResult.error || "Unable to check profit transfer permission.");
-      if (!(await confirm({ title: "Move all profits to Capital?", message: `${money(data.user.profitBalance)} will be transferred from Profits to Capital. Profits must be moved to Capital before you can request a withdrawal.`, confirmLabel: "Move to Capital" }))) return;
+      if (!(await confirm({ title: "Move all profits to Capital?", message: `${money(data.user.profitBalance)} will be transferred from Profits to Capital.`, confirmLabel: "Move to Capital" }))) return;
       const res = await send(false);
       const result = await res.json();
       
@@ -1157,8 +1156,7 @@ function HomePageInner() {
       </>}
       {page === "Withdraw" && <>
         <PageTitle title={translateUI("Withdraw funds")} description={translateUI("Request a payout to any platform you choose. An admin reviews and sends it before it's final.")}/>
-        {data.user.profitBalance > 0 && <div className="profit-withdrawal-notice" role="status"><AlertTriangle size={16}/><span>You need to move all profits ({money(data.user.profitBalance)}) to Capital before you can request a withdrawal. Use <strong>Move to Capital</strong> on the Profits card, then return here.</span></div>}
-        <div className="deposit-note-banner"><Hourglass size={17}/><span>{<LocalizedText text={"The requested amount is"}/>} <strong>{<LocalizedText text={"reserved from your available balance"}/>}</strong> {<LocalizedText text={"right away. An admin manually sends your payout, then approves the request here — or rejects it and the amount is returned to your balance."}/>}</span></div>
+        <div className="deposit-note-banner"><Hourglass size={17}/><span>Withdrawals are requested from Capital. Your request can be submitted while Profits remain separate; the requested Capital is reserved during review, and a payout is sent only after approval.</span></div>
         <div className="deposit-layout">
           <section className="panel deposit-panel">
             <SectionHead title={translateUI("1. Choose a payout method")} subtitle="Pick how you'd like to receive funds"/>
@@ -1182,8 +1180,8 @@ function HomePageInner() {
               <div className="funding-balance"><span>{<LocalizedText text={"Capital available"}/>}</span><strong>{money(data.user.cashBalance)}</strong></div>
               <label className="input-label">{<LocalizedText text={"Note for the admin (optional)"}/>}</label>
               <textarea className="text-input deposit-textarea" placeholder={translateUI("Anything else the reviewer should know")} value={withdrawalNote} onChange={e => setWithdrawalNote(e.target.value)} maxLength={1000} rows={2}/>
-              <button className="primary-btn full-btn" disabled={withdrawalSubmitting || !ready || data.user.profitBalance > 0}>{withdrawalSubmitting ? translateUI("Submitting...") : data.user.profitBalance > 0 ? translateUI("Move profits to Capital first") : translateUI("Submit withdrawal for review")}<ArrowRight size={17}/></button>
-              <p className="simulation-note"><ShieldCheck size={13}/> {<LocalizedText text={"Capital is reserved immediately. Payouts are sent manually; if rejected, the reserved amount is returned."}/>}</p>
+              <button className="primary-btn full-btn" disabled={withdrawalSubmitting || !ready}>{withdrawalSubmitting ? translateUI("Submitting...") : translateUI("Submit withdrawal for review")}<ArrowRight size={17}/></button>
+              <p className="simulation-note"><ShieldCheck size={13}/> Capital is reserved while your request is reviewed. If rejected, the reserved amount returns to your balance.</p>
             </form>
           </section>
           <section className="panel deposit-history-panel">
