@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import SmartsuppWidget from "@/components/smartsupp-widget";
+import ChatwootWidget from "@/components/chatwoot-widget";
 import { LanguageProvider } from "@/components/i18n-provider";
 
 export const metadata: Metadata = {
@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body suppressHydrationWarning><LanguageProvider>{children}<SmartsuppWidget/></LanguageProvider></body></html>;
+  return <html lang="en"><body suppressHydrationWarning><LanguageProvider>{children}<ChatwootWidget/></LanguageProvider></body></html>;
 }
