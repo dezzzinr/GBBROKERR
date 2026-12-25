@@ -4,7 +4,7 @@ import DdcmMark from "@/components/ddcm-mark";
 import { LocalizedText, useLanguage } from "@/components/i18n-provider";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, LockKeyhole, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, X } from "lucide-react";
 import AuthShowcase from "@/components/auth-showcase";
 import { COUNTRIES } from "@/lib/countries";
 type Props = {
@@ -26,6 +26,8 @@ export default function RegisterModal({ onClose, onSwitchToLogin, onRegistered, 
   const [country, setCountry] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
 
@@ -110,8 +112,8 @@ export default function RegisterModal({ onClose, onSwitchToLogin, onRegistered, 
                 <label className="input-label">{t("Country")} {<LocalizedText text={"*"}/>}</label>
                 <div className="select-wrap"><select value={country} onChange={(e) => setCountry(e.target.value)} required><option value="">{t("Select your country")}</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></div>
               </div>
-              <div className="form-field"><label className="input-label">{t("Password")} {<LocalizedText text={"*"}/>}</label><input className="text-input" type="password" placeholder={translateUI("At least 8 characters")} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} /></div>
-              <div className="form-field"><label className="input-label">{t("Confirm Password")} {<LocalizedText text={"*"}/>}</label><input className="text-input" type="password" placeholder={translateUI("Re-enter your password")} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} /></div>
+              <div className="form-field"><label className="input-label">{t("Password")} {<LocalizedText text={"*"}/>}</label><div className="ddcm-password"><input className="text-input" type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder={translateUI("At least 8 characters")} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></div>
+              <div className="form-field"><label className="input-label">{t("Confirm Password")} {<LocalizedText text={"*"}/>}</label><div className="ddcm-password"><input className="text-input" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" placeholder={translateUI("Re-enter your password")} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={8} /><button type="button" aria-label={showConfirmPassword ? "Hide password" : "Show password"} onClick={() => setShowConfirmPassword(v => !v)}>{showConfirmPassword ? <EyeOff size={16}/> : <Eye size={16}/>}</button></div></div>
             </div>
           </div>
 
