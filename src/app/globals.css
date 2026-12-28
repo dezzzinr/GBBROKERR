@@ -591,8 +591,15 @@ body { background: var(--bg); color: var(--ink); }
 .admin-profile-details .profile-readonly-row{margin:0;padding:11px 0}
 .admin-profile-details .profile-readonly-row:last-child{margin-bottom:0}
 .admin-user-overview-card{padding:0;margin-bottom:18px;overflow:hidden}
-.admin-user-overview-main{padding:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.admin-user-overview-details{margin:0 20px;border-top:1px solid var(--line)}
+.admin-user-overview-main{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+.admin-user-overview-main .avatar{width:40px!important;height:40px!important;font-size:12px!important}
+.admin-user-overview-main>div{min-width:0;flex:1}
+.admin-user-overview-copy{min-width:0;flex:1}
+.admin-user-overview-name-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-user-overview-name-row h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-user-overview-status{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;font-size:10px!important;padding:4px 8px!important;white-space:nowrap}
+.admin-user-overview-details{margin:0 16px;border-top:1px solid var(--line)}
+.admin-user-overview-details summary{padding:9px 0}
 .admin-user-overview-details[open]{padding-bottom:14px}
 .admin-user-profit-permission{overflow:hidden;padding-bottom:18px}
 .admin-user-profit-controls{padding:16px 20px 0}

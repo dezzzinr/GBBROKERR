@@ -839,9 +839,14 @@ function AdminPageInner() {
               <div className="admin-user-overview-main">
                 <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                   <span className="avatar" style={{ width: 48, height: 48, fontSize: 14, overflow: "hidden" }}>{userDetail.user.profilePhoto ? <img src={userDetail.user.profilePhoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }}/> : userDetail.user.name.split(" ").map(n => n[0]).slice(0, 2).join("")}</span>
-                  <div><h2 style={{ margin: 0, fontSize: 18 }}>{userDetail.user.name}</h2><p style={{ margin: "4px 0 0", color: "#8995a9", fontSize: 12 }}>{userDetail.user.email} {<LocalizedText text={"·"}/>} {userDetail.user.role}{userDetail.user.isDemo ? translateUI(" · demo account") : ""}</p></div>
+                  <div className="admin-user-overview-copy">
+                    <div className="admin-user-overview-name-row">
+                      <h2 style={{ margin: 0, fontSize: 18 }}>{userDetail.user.name}</h2>
+                      <span className={`status-pill ${userDetail.user.accountStatus} admin-user-overview-status`}><span/>{accountStatusLabel(userDetail.user.accountStatus as AccountStatus)}</span>
+                    </div>
+                    <p style={{ margin: "4px 0 0", color: "#8995a9", fontSize: 12 }}>{userDetail.user.email} {<LocalizedText text={"·"}/>} {userDetail.user.role}{userDetail.user.isDemo ? translateUI(" · demo account") : ""}</p>
+                  </div>
                 </div>
-                <span className={`status-pill ${userDetail.user.accountStatus}`} style={{ fontSize: 12, padding: "7px 12px" }}><span/>{accountStatusLabel(userDetail.user.accountStatus as AccountStatus)}</span>
               </div>
               <details className="admin-profile-details admin-user-overview-details">
                 <summary><span>View full profile details</span><ChevronDown size={16}/></summary>
