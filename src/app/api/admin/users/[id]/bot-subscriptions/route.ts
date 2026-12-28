@@ -46,7 +46,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     });
     if (created) {
       try {
-        await notifyUser({ userId: id, type: "bot_subscribed", title: `${product.name} plan started`, message: `An admin started your ${product.name} plan. $${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD was charged from your capital. This plan does not expire.` });
+        await notifyUser({ userId: id, type: "bot_subscribed", title: `${product.name} plan started`, message: `Your ${product.name} plan is now active. $${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD was charged from your capital. This plan does not expire.` });
       } catch (error) { console.error("Admin bot subscription notification:", error); }
     }
     return NextResponse.json({ success: true, alreadyProcessed: !created });

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, X } from "lucide-react";
 import AuthShowcase from "@/components/auth-showcase";
 import { COUNTRIES } from "@/lib/countries";
+import { GENDERS } from "@/lib/profile";
 type Props = {
   onClose: () => void;
   onSwitchToLogin: () => void;
@@ -19,6 +20,7 @@ export default function RegisterModal({ onClose, onSwitchToLogin, onRegistered, 
   const { t } = useLanguage();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [profileSetup, setProfileSetup] = useState(false);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -30,6 +32,10 @@ export default function RegisterModal({ onClose, onSwitchToLogin, onRegistered, 
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
+  const [username, setUsername] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [gender, setGender] = useState("");
+  const [city, setCity] = useState("");
 
   // Picked up silently from a ?ref=CODE link (e.g. shared from a friend's
   // Profile page) so the referral bonus still works without needing a
@@ -82,13 +88,63 @@ export default function RegisterModal({ onClose, onSwitchToLogin, onRegistered, 
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || t("Registration failed."));
       if (result.verificationEmailSent === false) sessionStorage.setItem("verification-email-warning", "If resend continues to fail, contact support for help.");
-      await onRegistered();
+      setProfileSetup(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Registration failed."));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const finishProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!username.trim() && !dateOfBirth && !gender && !city.trim()) {
+      await onRegistered();
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "updateProfile", ...(username.trim() ? { username: username.trim() } : {}), ...(dateOfBirth ? { dateOfBirth } : {}), ...(gender ? { gender } : {}), ...(city.trim() ? { city: city.trim() } : {}) }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || t("Could not save your profile."));
+      await onRegistered();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Could not save your profile."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (profileSetup) return (
+    <div className={standalone ? "ddcm-auth-page" : "modal-overlay"}>
+      <div className={standalone ? "ddcm-auth-shell ddcm-signup-shell" : "register-modal-shell"}>
+        {standalone && <AuthShowcase mode="sign-up"/>}
+        <div className={standalone ? "register-modal ddcm-register" : "register-modal"}>
+          {!standalone && <button className="modal-close" onClick={onClose} aria-label={translateUI("Close")}><X size={20} /></button>}
+          {standalone ? <div className="ddcm-auth-mobile-brand">DDCM <span>DENARY DRILL CAPITAL MARKETS</span></div> : <div className="modal-brand"><div className="brand-icon"><DdcmMark size={22}/></div><span className="ddcm-wordmark">DDCM</span></div>}
+          {standalone && <span className="ddcm-auth-kicker">OPTIONAL PROFILE SETUP</span>}
+          <h2>Finish setting up your profile</h2>
+          <p>Add a few details to personalize your account. You can skip this and update them from your Profile page anytime.</p>
+          <form onSubmit={finishProfile}>
+            <div className="form-section"><div className="form-grid">
+              <div className="form-field"><label className="input-label">Username</label><input className="text-input" placeholder="Choose a username" value={username} onChange={e => setUsername(e.target.value)} minLength={3} maxLength={24}/></div>
+              <div className="form-field"><label className="input-label">Date of birth</label><input className="text-input" type="date" value={dateOfBirth} onChange={e => setDateOfBirth(e.target.value)}/></div>
+              <div className="form-field"><label className="input-label">Gender</label><div className="select-wrap"><select value={gender} onChange={e => setGender(e.target.value)}><option value="">Prefer not to add</option>{GENDERS.map(g => <option key={g.id} value={g.id}>{g.label}</option>)}</select></div></div>
+              <div className="form-field"><label className="input-label">City</label><input className="text-input" placeholder="Your city" value={city} onChange={e => setCity(e.target.value)}/></div>
+            </div></div>
+            {error && <p className="form-error-text">{error}</p>}
+            <button className="primary-btn full-btn" disabled={submitting}>{submitting ? "Saving profile..." : "Save and continue"}<ArrowRight size={17}/></button>
+            <button type="button" className="outline-btn full-btn" disabled={submitting} style={{ marginTop: 10 }} onClick={() => { void onRegistered(); }}>Skip for now</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className={standalone ? "ddcm-auth-page" : "modal-overlay"} onMouseDown={(e) => { if (!standalone && e.target === e.currentTarget) onClose(); }}>

@@ -82,6 +82,7 @@ export async function GET(request: NextRequest) {
         name: user.name,
         email: user.email,
         username: user.username,
+        profileComplete: Boolean(user.username && user.dateOfBirth && user.gender && user.city),
         isDemo: user.isDemo,
         role: user.role,
         emailVerified: !needsEmailVerification(user),

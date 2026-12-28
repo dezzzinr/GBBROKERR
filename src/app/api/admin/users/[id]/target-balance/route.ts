@@ -27,8 +27,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!row) return bad("This gauge changed or the user was not found. Reload and try again.", 409);
     const name = gauge === "target" ? "Target amount" : gauge === "progress" ? "Trade progress" : "Signal strength";
     const display = gauge === "target" ? `$${value.toFixed(2)} USD` : `${value.toFixed(2)}%`;
+    const previousValue = Number(expected);
+    const message = gauge === "signal"
+      ? `Your signal strength ${value > previousValue ? "increased" : value < previousValue ? "decreased" : "remains"} at ${display}.`
+      : gauge === "progress"
+        ? `Your trade progress is now ${display}.`
+        : `Your target amount is now ${display}.`;
     // The change is committed already: notification problems must not falsely report a failed save.
-    try { await notifyUser({ userId: id, type: gauge === "target" ? "target_balance_updated" : gauge === "progress" ? "trade_progress_updated" : "signal_strength_updated", title: `${name} updated`, message: `An admin updated your ${name.toLowerCase()} to ${display}.` }); }
+    try { await notifyUser({ userId: id, type: gauge === "target" ? "target_balance_updated" : gauge === "progress" ? "trade_progress_updated" : "signal_strength_updated", title: `${name} updated`, message }); }
     catch (err) { console.error("Gauge notification failed:", err); }
     return NextResponse.json({ success: true, message: `${name} updated to ${display}.` });
   } catch (error) { console.error("Admin gauge edit:", error); return bad("Unable to update gauge.", 500); }

@@ -1,6 +1,7 @@
 "use client";
 import DdcmMark from "@/components/ddcm-mark";
 import { StatisticsGauges } from "@/components/statistics-gauges";
+import PerformanceChart, { type ChartPeriod, type ChartPoint } from "@/components/performance-chart";
 
 import { LocalizedText, useLanguage, readStoredLanguage } from "@/components/i18n-provider";
 import { useEffect, useState } from "react";
@@ -38,7 +39,7 @@ function FundingMethodIcon({ method, size = 18 }: { method: string; size?: numbe
   return <Icon size={size} aria-hidden="true"/>;
 }
 type Notification = { id: string; type?: string; title: string; message: string; readAt: string | null; createdAt: string; aboutUserId?: string | null };
-type AppData = { user: { id: string; name: string; email: string | null; username?: string | null; isDemo: boolean; role: string; emailVerified: boolean; cashBalance: number; profitBalance: number; targetBalance: number; targetProgressPercent: number; signalStrength: number; signalPrice100: number | null; accountStatus: string; maxTradeAmount: number | null; withdrawalsBlocked: boolean; profitTransferEnabled: boolean; statusReason: string | null; profilePhoto?: string | null; currency?: string; language?: string }; holdings: { id: string; symbol: string; quantity: string; avgPrice: string }[]; activeTradeValue: number; currentBot: { id: string; name: string; allocation: number; startedAt: string; activePlanCount: number } | null; trades: { id: string; symbol: string; side: string; quantity: string; price: string; total: string; createdAt: string; placedBy: string | null; adminNote: string | null }[]; transactions: { id: string; type: string; amount: string; description: string; createdAt: string }[]; plan: string | null; planExpiresAt: string | null; planAmount: number | null; notifications: Notification[]; unreadNotifications: number; fx?: { currency: string; rate: number; status: string; updatedAt: string | null } };
+type AppData = { user: { id: string; name: string; email: string | null; username?: string | null; profileComplete?: boolean; isDemo: boolean; role: string; emailVerified: boolean; cashBalance: number; profitBalance: number; targetBalance: number; targetProgressPercent: number; signalStrength: number; signalPrice100: number | null; accountStatus: string; maxTradeAmount: number | null; withdrawalsBlocked: boolean; profitTransferEnabled: boolean; statusReason: string | null; profilePhoto?: string | null; currency?: string; language?: string }; holdings: { id: string; symbol: string; instrumentId?: string | null; quantity: string; avgPrice: string }[]; activeTradeValue: number; currentBot: { id: string; name: string; allocation: number; startedAt: string; activePlanCount: number } | null; trades: { id: string; symbol: string; side: string; quantity: string; price: string; total: string; createdAt: string; placedBy: string | null; adminNote: string | null }[]; transactions: { id: string; type: string; amount: string; description: string; createdAt: string }[]; plan: string | null; planExpiresAt: string | null; planAmount: number | null; notifications: Notification[]; unreadNotifications: number; fx?: { currency: string; rate: number; status: string; updatedAt: string | null } };
 type CopyTrader = { id: string; name: string; handle: string; avatarInitials: string; avatarColor: string; focus: string; bio: string; riskLevel: string; returnPercent: string; winRate: string; subscriptionAmount: string; subscriptionDurationDays: number; rating: string; country: string; photoUrl: string | null; activeSubscribers: number; mySubscription: { expiresAt: string; amount: string } | null };
 type CopySubscription = { id: string; traderId: string; traderName: string; traderHandle: string; amount: string; startedAt: string; expiresAt: string };
 type TradingBot = { id: string; name: string; description: string; strategy: string; riskLevel: string; minAllocation: string; maxAllocation: string; features: string[]; subscriptionAmount: string; subscriptionDurationDays: number; rating: string; country: string; photoUrl: string | null; subscriberCount: number; mySubscription: { expiresAt: string | null; startedAt: string; amount: string; purchaseCount: number } | null };
@@ -48,7 +49,7 @@ type PlanSubscription = { id: string; planId: string; planName: string; amount: 
 type Order = { id: string; symbol: string; side: "buy" | "sell"; type: OrderType; quantity: string; triggerPrice: string; status: string; filledPrice: string | null; filledAt: string | null; cancelledAt: string | null; expiresAt: string | null; createdAt: string };
 type Position = { id: string; symbol: string; side: PositionSide; leverage: string; margin: string; quantity: string; entryPrice: string; liquidationPrice: string; takeProfitPrice: string | null; stopLossPrice: string | null; status: string; closePrice: string | null; closeReason: string | null; realizedPnl: string | null; expiresAt: string | null; createdAt: string; closedAt: string | null; currentPrice?: number; unrealizedPnl?: number };
 const preview: AppData = {
-  user: { id: "", name: "Account", email: null, username: null, isDemo: false, role: "user", emailVerified: true, cashBalance: 0, profitBalance: 0, targetBalance: 0, targetProgressPercent: 0, signalStrength: 0, signalPrice100: null, accountStatus: "active", maxTradeAmount: null, withdrawalsBlocked: false, profitTransferEnabled: false, statusReason: null, profilePhoto: null, currency: "USD" },
+  user: { id: "", name: "Account", email: null, username: null, profileComplete: true, isDemo: false, role: "user", emailVerified: true, cashBalance: 0, profitBalance: 0, targetBalance: 0, targetProgressPercent: 0, signalStrength: 0, signalPrice100: null, accountStatus: "active", maxTradeAmount: null, withdrawalsBlocked: false, profitTransferEnabled: false, statusReason: null, profilePhoto: null, currency: "USD" },
   holdings: [],
   trades: [],
   activeTradeValue: 0, currentBot: null, transactions: [], plan: null, planExpiresAt: null, planAmount: null, notifications: [], unreadNotifications: 0, fx: { currency: "USD", rate: 1, status: "live", updatedAt: null }
@@ -153,6 +154,7 @@ function HomePageInner() {
   // doesn't mismatch; the saved tab is adopted a moment later, client-side
   // only, in the effect below.
   const [page, setPage] = useState<Page>("Overview");
+  const [profileAlertClosed, setProfileAlertClosed] = useState(false);
   useEffect(() => {
     // Wrapped in an inner function so the setState call below isn't a direct
     // child of the effect body - functionally identical, just keeps the
@@ -174,21 +176,10 @@ function HomePageInner() {
   const [profitTransferBusy, setProfitTransferBusy] = useState(false);
   const [profitTransferBlocked, setProfitTransferBlocked] = useState("");
   const [hideBalance, setHideBalance] = useState(false);
-  const [activity, setActivity] = useState<{ id: string; type: string; description: string; amount: string; status: string; createdAt: string; direction: string }[]>([]);
-  const [activityLoading, setActivityLoading] = useState(false);
-  const [activityError, setActivityError] = useState("");
-  const [activityMore, setActivityMore] = useState(false);
-  const loadActivity = async (offset = 0) => {
-    setActivityLoading(true); setActivityError("");
-    try {
-      const res = await fetch(`/api/activity?offset=${offset}`, { cache: "no-store" });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "Unable to load financial activity.");
-      setActivity(previous => offset ? [...previous, ...result.items] : result.items);
-      setActivityMore(result.hasMore);
-    } catch (error) { setActivityError(error instanceof Error ? error.message : "Unable to load financial activity."); }
-    finally { setActivityLoading(false); }
-  };
+  const [period, setPeriod] = useState<ChartPeriod>("7D");
+  const [chartPoints, setChartPoints] = useState<ChartPoint[]>([]);
+  const [chartStatus, setChartStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [chartRefresh, setChartRefresh] = useState(0);
   const [signalPercent, setSignalPercent] = useState("");
   const [signalBudget, setSignalBudget] = useState("");
   const [signalBusy, setSignalBusy] = useState(false);
@@ -427,7 +418,21 @@ function HomePageInner() {
     } finally { window.clearTimeout(timeout); setRefreshing(false); }
   };
   useEffect(() => { void refresh(); }, []);
-  useEffect(() => page === "Overview" && ready ? deferEffect(() => { void loadActivity(); }) : undefined, [page, ready, data.user.id]);
+  const chartBasisKey = `${data.user.id}:${data.activeTradeValue}`;
+  useEffect(() => page === "Overview" && ready ? deferEffect(() => {
+    const controller = new AbortController();
+    setChartStatus("loading");
+    const query = new URLSearchParams({ period, mode: "portfolio" });
+    fetch(`/api/market/chart?${query}`, { signal: controller.signal, cache: "no-store" })
+      .then(async response => { if (!response.ok) throw new Error("Portfolio chart unavailable"); return response.json(); })
+      .then((result: { points?: ChartPoint[] }) => {
+        if (!Array.isArray(result.points) || result.points.length < 2 || result.points.some(point => !Number.isFinite(point.timestamp) || !Number.isFinite(point.price))) throw new Error("Portfolio chart data was invalid.");
+        setChartPoints(result.points);
+        setChartStatus("ready");
+      })
+      .catch(() => { if (!controller.signal.aborted) setChartStatus("error"); });
+    return () => controller.abort();
+  }) : undefined, [page, period, ready, data.user.id, chartBasisKey, chartRefresh]);
   // Pick up admin-created plans when the user returns to the dashboard.
   useEffect(() => {
     if (!ready) return;
@@ -520,8 +525,8 @@ function HomePageInner() {
   };
 
   const action = async (body: Record<string, unknown>) => { if (loading) return false; setLoading(true); try { const res = await fetch("/api/app", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const result = await res.json(); if (!res.ok) throw new Error(result.error || "Something went wrong"); notify(result.message || "Done successfully"); await refresh(); return true; } catch (error) { notify(error instanceof Error ? error.message : "Something went wrong", true); return false; } finally { setLoading(false); } };
-  const authenticate = async (e: React.FormEvent) => { e.preventDefault(); setLoading(true); try { const res = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier: authIdentifier, password: authPassword }) }); const result = await res.json(); if (!res.ok) throw new Error(result.error); setAuthMode(null); setAuthPassword(""); setAuthIdentifier(""); setPage("Overview"); await refresh(); notify("Welcome back!"); } catch (error) { notify(error instanceof Error ? error.message : "Authentication failed", true); } finally { setLoading(false); } };
-  const handleRegistered = async () => { setAuthMode(null); setPage("Overview"); await refresh(); notify("Welcome to Denary Drill Capital Markets! Your account is ready."); };
+  const authenticate = async (e: React.FormEvent) => { e.preventDefault(); setLoading(true); try { const res = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier: authIdentifier, password: authPassword }) }); const result = await res.json(); if (!res.ok) throw new Error(result.error); setAuthMode(null); setAuthPassword(""); setAuthIdentifier(""); setProfileAlertClosed(false); setPage("Overview"); await refresh(); notify("Welcome back!"); } catch (error) { notify(error instanceof Error ? error.message : "Authentication failed", true); } finally { setLoading(false); } };
+  const handleRegistered = async () => { setProfileAlertClosed(false); setAuthMode(null); setPage("Overview"); await refresh(); notify("Welcome to Denary Drill Capital Markets! Your account is ready."); };
   const logout = async () => { if (!(await confirm({ title: "Sign out?" }))) return; await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); setProfileOpen(false); window.location.replace("/sign-in"); };
   const toggleNotifications = () => {
     const opening = !notificationsOpen;
@@ -911,6 +916,7 @@ function HomePageInner() {
     <div className="main-shell"><header className="topbar"><div className="topbar-left"><button className="icon-btn menu-btn" onClick={() => setMobileMenu(true)} aria-label={translateUI("Open menu")}><Menu size={22}/></button><div className="breadcrumb"><span className="breadcrumb-prefix">{t("Workspace")} <ChevronRight size={15}/></span> <strong>{t(page)}</strong></div></div><div className="topbar-right"><span className="topbar-divider"/><button className="theme-toggle" aria-label={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")} title={theme === "dark" ? t("Switch to light mode") : t("Switch to dark mode")} onClick={toggleTheme}>{theme === "dark" ? <Sun size={19}/> : <Moon size={19}/>}</button><div className="notification-wrap"><button className="icon-btn notif-btn" aria-label={translateUI("Language")} title={translateUI("Language")} onClick={() => { setLanguageMenuOpen(!languageMenuOpen); setNotificationsOpen(false); setProfileOpen(false); }}><Globe size={20}/></button>{languageMenuOpen && <div className="popover language-popover"><div className="popover-title">{t("Language")}{translating && <span className="language-translating">{<LocalizedText text={"…"}/>}</span>}</div>{LANGUAGES.map(l => <button key={l.code} className={`language-option ${language === l.code ? "selected" : ""}`} onClick={() => changeLanguage(l.code)}><span className="language-flag">{l.flag}</span><span className="language-name">{l.nativeLabel}</span>{language === l.code && <Check size={15}/>}</button>)}</div>}</div><div className="notification-wrap"><button className="icon-btn notif-btn" aria-label={translateUI("Notifications")} onClick={toggleNotifications}><Bell size={20}/>{data.unreadNotifications > 0 && <i/>}</button>{notificationsOpen && <div className="popover notification-popover"><div className="popover-title">{t("Notifications")} {data.unreadNotifications > 0 && <span>{data.unreadNotifications} {<LocalizedText text={"new"}/>}</span>}</div>{data.notifications.length === 0 ? <div className="notification-empty"><Bell size={18}/><p>{t("No notifications yet")}</p></div> : data.notifications.map(n => { const { Icon, color } = notificationVisual(n.type); return <div className={`notification-item ${n.readAt ? "" : "unread"}`} key={n.id}><span className={`notification-icon ${color}`}><Icon size={16}/></span><div><strong><LocalizedText text={n.title}/></strong><p><LocalizedText text={n.message}/></p><small>{timeAgo(n.createdAt)}</small></div></div>; })}<button className="notification-see-all" onClick={() => { setNotificationsOpen(false); go("Notifications"); }}>{t("See all notifications")} <ArrowRight size={13}/></button></div>}</div><div className="profile-wrap"><button className="profile-button" onClick={() => { setProfileOpen(!profileOpen); setNotificationsOpen(false); }}><span className="avatar">{data.user.profilePhoto ? <img src={data.user.profilePhoto} alt="" style={{width:"100%",height:"100%",borderRadius:"50%",objectFit:"cover"}}/> : data.user.name.split(" ").map(n => n[0]).slice(0, 2).join("")}</span><span className="profile-meta"><strong>{data.user.name}</strong><small>{data.plan ? data.plan + " " + t("member") : t("Account")}</small></span><ChevronDown size={16}/></button>{profileOpen && <div className="popover profile-popover"><div className="profile-pop-head"><strong>{data.user.name}</strong><span>{data.user.email ?? t("No email address")}</span></div>{data.user.role === "admin" && <a href="/admin" className="admin-link-btn"><ShieldCheck size={17}/> {t("Admin panel")}</a>}{!data.user.isDemo && <button onClick={() => { setPage("Profile"); setProfileOpen(false); }}><UserRound size={17}/> {t("View profile")}</button>}{data.user.isDemo ? <><button onClick={() => { setAuthMode("register"); setProfileOpen(false); }}><UserRound size={17}/> {t("Create an account")}</button><button onClick={() => { setAuthMode("login"); setProfileOpen(false); }}><LockKeyhole size={17}/> {t("Sign in")}</button></> : <button onClick={logout}><LogOut size={17}/> {t("Log out")}</button>}</div>}</div></div></header>
     <main className="content">
       {ready && refreshing && <div className="account-refreshing-banner" role="status"><RefreshCw size={14} className="spin"/><span>{translateUI("Refreshing account data…")}</span></div>}
+      {!data.user.isDemo && data.user.profileComplete === false && !profileAlertClosed && <div className="profile-setup-alert" role="status"><button type="button" className="profile-setup-alert-link" onClick={() => go("Profile")}><span className="profile-setup-alert-icon"><UserRound size={15}/></span><strong>Finish setting up your profile</strong></button><button type="button" className="profile-setup-alert-close" aria-label="Dismiss profile setup alert" onClick={() => setProfileAlertClosed(true)}><X size={15}/></button></div>}
       {data.user.accountStatus !== "active" && <div className={`account-status-banner ${data.user.accountStatus}`} role="status">
         <AlertTriangle size={17}/>
         <span>
@@ -945,16 +951,7 @@ function HomePageInner() {
           {card(Gift, "Profits", money(data.user.profitBalance), <><span>{<LocalizedText text={"Profits earned"}/>}</span><button type="button" className="profit-transfer-btn" disabled={profitTransferBusy || data.user.profitBalance <= 0} onClick={() => void transferProfitsToCapital()}>{profitTransferBusy ? "Moving…" : "Withdraw to Capital"}<ArrowRight size={12}/></button></>, "green", "profit-card-wide")}
         </div>
         <StatisticsGauges user={data.user} money={money} hideBalance={hideBalance}/>
-        <section className="panel recent-panel">
-          <SectionHead title={translateUI("Recent activity")} subtitle="Your financial activity, newest first" action={<button className="outline-btn small" disabled={activityLoading} onClick={() => void loadActivity()}>Refresh</button>}/>
-          {activityError && <p role="alert" style={{ padding: "0 20px" }}>{activityError} <button className="text-link" onClick={() => void loadActivity()}>Retry</button></p>}
-          {activityLoading && activity.length === 0 ? <p style={{ padding: "0 20px" }}>Loading activity…</p> : activity.length === 0 && !activityError ? <EmptyState icon={History} title="No financial activity yet" text="Your transactions and requests will appear here."/> : <div className="table-scroll"><table className="data-table"><thead><tr><th>Activity</th><th>Type</th><th>Date</th><th>Amount (USD)</th><th>Status</th></tr></thead><tbody>{activity.map(item => {
-            const amount = Number(item.amount);
-            const prefix = item.direction === "credit" ? "+" : item.direction === "debit" ? "−" : item.direction === "pnl" ? (amount < 0 ? "−" : "+") : "";
-            return <tr key={item.id}><td className="table-strong">{item.description}</td><td className="capitalize">{item.type.replace(/_/g, " ")}</td><td>{new Date(item.createdAt).toLocaleString()}</td><td className={item.direction === "credit" || (item.direction === "pnl" && amount > 0) ? "positive-text" : "table-strong"}>{hideBalance ? "••••••" : <>{prefix}{money(Math.abs(amount))}{item.direction === "transfer" ? " (transfer)" : ""}{item.direction === "pnl" ? " P&L" : ""}</>}</td><td className="capitalize">{item.status}</td></tr>;
-          })}</tbody></table></div>}
-          {activityMore && <div style={{ padding: "16px 20px" }}><button className="outline-btn" disabled={activityLoading} onClick={() => void loadActivity(activity.length)}>{activityLoading ? "Loading…" : "Load more activity"}</button></div>}
-        </section>
+        <PerformanceChart points={chartPoints} period={period} status={chartStatus} currency={currency} rate={fxRate} hideBalance={hideBalance} onPeriodChange={setPeriod} onRetry={() => setChartRefresh(value => value + 1)} onToggleBalance={() => setHideBalance(value => !value)}/>
       </>}
       {page === "Signal Strength" && <>
         <PageTitle title="Signal strength" description="View your current signal and request an increase."/>
