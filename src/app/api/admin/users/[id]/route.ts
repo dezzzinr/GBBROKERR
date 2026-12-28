@@ -32,9 +32,22 @@ const PUBLIC_COLUMNS = {
   // Read-only profile fields added by the registration overhaul - admins can
   // view these but editing them is left to the user's own profile page.
   username: users.username,
+  dateOfBirth: users.dateOfBirth,
+  gender: users.gender,
   phone: users.phone,
   country: users.country,
+  state: users.state,
+  city: users.city,
+  address: users.address,
+  profilePhoto: users.profilePhoto,
+  referralCode: users.referralCode,
+  referredBy: users.referredBy,
+  securityQuestion: users.securityQuestion,
+  termsAcceptedAt: users.termsAcceptedAt,
+  privacyAcceptedAt: users.privacyAcceptedAt,
   currency: users.currency,
+  language: users.language,
+  emailNotifications: users.emailNotifications,
 };
 
 // Full profile for a single user, used by the admin "manage user" screen:

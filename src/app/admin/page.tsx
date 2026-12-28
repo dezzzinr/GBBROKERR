@@ -34,7 +34,7 @@ type WithdrawalRequestRow = {
 };
 type DepositAccountRow = { id: string; method: string; label: string; instructions: string; isActive: boolean; createdAt: string; updatedAt: string };
 
-type AdminUserRow = { id: string; name: string; email: string; role: string; isDemo: boolean; cashBalance: string; profitBalance: string; targetBalance: string; targetProgressPercent: string; signalStrength: string; signalPrice100: string | null; emailVerifiedAt: string | null; accountStatus: string; maxTradeAmount: string | null; withdrawalsBlocked: boolean; profitTransferEnabled: boolean; statusReason: string | null; statusUpdatedAt: string | null; createdAt: string; username?: string | null; phone?: string | null; country?: string | null; currency?: string | null };
+type AdminUserRow = { id: string; name: string; email: string | null; role: string; isDemo: boolean; cashBalance: string; profitBalance: string; targetBalance: string; targetProgressPercent: string; signalStrength: string; signalPrice100: string | null; emailVerifiedAt: string | null; accountStatus: string; maxTradeAmount: string | null; withdrawalsBlocked: boolean; profitTransferEnabled: boolean; statusReason: string | null; statusUpdatedAt: string | null; createdAt: string; username?: string | null; dateOfBirth?: string | null; gender?: string | null; phone?: string | null; country?: string | null; state?: string | null; city?: string | null; address?: string | null; profilePhoto?: string | null; referralCode?: string | null; referredBy?: string | null; securityQuestion?: string | null; termsAcceptedAt?: string | null; privacyAcceptedAt?: string | null; currency?: string | null; language?: string | null; emailNotifications?: boolean };
 type UserDetail = {
   user: AdminUserRow;
   holdings: { id: string; symbol: string; quantity: string; avgPrice: string }[];
@@ -835,12 +835,34 @@ function AdminPageInner() {
         {tab === "users" && selectedUserId && <>
           <button className="outline-btn small" onClick={closeUser} style={{ marginBottom: 16 }}><ArrowLeft size={14}/> {<LocalizedText text={"Back to all users"}/>}</button>
           {userDetailLoading && !userDetail ? <div className="no-results">{<LocalizedText text={"Loading user…"}/>}</div> : userDetail && <>
-            <div className="panel admin-panel" style={{ padding: 20, marginBottom: 18, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                <span className="avatar" style={{ width: 48, height: 48, fontSize: 14 }}>{userDetail.user.name.split(" ").map(n => n[0]).slice(0, 2).join("")}</span>
-                <div><h2 style={{ margin: 0, fontSize: 18 }}>{userDetail.user.name}</h2><p style={{ margin: "4px 0 0", color: "#8995a9", fontSize: 12 }}>{userDetail.user.email} {<LocalizedText text={"·"}/>} {userDetail.user.role}{userDetail.user.isDemo ? translateUI(" · demo account") : ""}</p></div>
+            <div className="panel admin-panel admin-user-overview-card">
+              <div className="admin-user-overview-main">
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <span className="avatar" style={{ width: 48, height: 48, fontSize: 14, overflow: "hidden" }}>{userDetail.user.profilePhoto ? <img src={userDetail.user.profilePhoto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }}/> : userDetail.user.name.split(" ").map(n => n[0]).slice(0, 2).join("")}</span>
+                  <div><h2 style={{ margin: 0, fontSize: 18 }}>{userDetail.user.name}</h2><p style={{ margin: "4px 0 0", color: "#8995a9", fontSize: 12 }}>{userDetail.user.email} {<LocalizedText text={"·"}/>} {userDetail.user.role}{userDetail.user.isDemo ? translateUI(" · demo account") : ""}</p></div>
+                </div>
+                <span className={`status-pill ${userDetail.user.accountStatus}`} style={{ fontSize: 12, padding: "7px 12px" }}><span/>{accountStatusLabel(userDetail.user.accountStatus as AccountStatus)}</span>
               </div>
-              <span className={`status-pill ${userDetail.user.accountStatus}`} style={{ fontSize: 12, padding: "7px 12px" }}><span/>{accountStatusLabel(userDetail.user.accountStatus as AccountStatus)}</span>
+              <details className="admin-profile-details admin-user-overview-details">
+                <summary><span>View full profile details</span><ChevronDown size={16}/></summary>
+                <div className="profile-readonly-row"><span>{<LocalizedText text={"Username"}/>}</span><span>{userDetail.user.username ? `@${userDetail.user.username}` : translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>Date of birth</span><span>{userDetail.user.dateOfBirth ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>Gender</span><span>{userDetail.user.gender ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>{<LocalizedText text={"Phone"}/>}</span><span>{userDetail.user.phone ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>{<LocalizedText text={"Country"}/>}</span><span>{userDetail.user.country ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>State / region</span><span>{userDetail.user.state ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>City</span><span>{userDetail.user.city ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>Address</span><span>{userDetail.user.address ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>{<LocalizedText text={"Display currency"}/>}</span><span>{userDetail.user.currency ?? "USD"}</span></div>
+                <div className="profile-readonly-row"><span>Language</span><span>{userDetail.user.language ?? "en"}</span></div>
+                <div className="profile-readonly-row"><span>Email notifications</span><span>{userDetail.user.emailNotifications ? "On" : "Off"}</span></div>
+                <div className="profile-readonly-row"><span>Referral code</span><span>{userDetail.user.referralCode ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>Referred by user ID</span><span>{userDetail.user.referredBy ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>Security question</span><span>{userDetail.user.securityQuestion ?? translateUI("Not set")}</span></div>
+                <div className="profile-readonly-row"><span>Terms accepted</span><span>{userDetail.user.termsAcceptedAt ? new Date(userDetail.user.termsAcceptedAt).toLocaleString() : translateUI("Not yet accepted")}</span></div>
+                <div className="profile-readonly-row"><span>Privacy policy accepted</span><span>{userDetail.user.privacyAcceptedAt ? new Date(userDetail.user.privacyAcceptedAt).toLocaleString() : translateUI("Not yet accepted")}</span></div>
+                <div className="profile-readonly-row"><span>Member since</span><span>{new Date(userDetail.user.createdAt).toLocaleString()}</span></div>
+              </details>
             </div>
 
             <div className="panel admin-panel" style={{ padding: 20, marginBottom: 18 }}>
@@ -852,7 +874,7 @@ function AdminPageInner() {
             <div className="admin-accounts-layout">
               <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                 <section className="panel admin-panel admin-user-profile-panel">
-                  <SectionHeadSimple title={translateUI("Profile")} subtitle="Name, email, and role"/>
+                  <SectionHeadSimple title={translateUI("Profile")} subtitle="Edit name, email, or role"/>
                   <form className="admin-account-form" onSubmit={saveUserProfile}>
                     <label className="input-label">{<LocalizedText text={"Full name"}/>}</label><input className="text-input" value={editUserForm.name} onChange={e => setEditUserForm({ ...editUserForm, name: e.target.value })} maxLength={80}/>
                     <label className="input-label">{<LocalizedText text={"Email"}/>}</label><input className="text-input" type="email" value={editUserForm.email} onChange={e => setEditUserForm({ ...editUserForm, email: e.target.value })}/>
@@ -860,10 +882,6 @@ function AdminPageInner() {
                     <div className="select-wrap"><select value={editUserForm.role} onChange={e => setEditUserForm({ ...editUserForm, role: e.target.value })}><option value="user">{<LocalizedText text={"User"}/>}</option><option value="admin">{<LocalizedText text={"Admin"}/>}</option></select><ChevronDown size={16}/></div>
                     <button className="primary-btn full-btn" disabled={editUserBusy} style={{ marginTop: 14 }}><Pencil size={15}/> {editUserBusy ? translateUI("Saving...") : translateUI("Save profile")}</button>
                   </form>
-                  <div className="profile-readonly-row"><span>{<LocalizedText text={"Username"}/>}</span><span>{userDetail.user.username ? `@${userDetail.user.username}` : translateUI("Not set")}</span></div>
-                  <div className="profile-readonly-row"><span>{<LocalizedText text={"Phone"}/>}</span><span>{userDetail.user.phone ?? translateUI("Not set")}</span></div>
-                  <div className="profile-readonly-row"><span>{<LocalizedText text={"Country"}/>}</span><span>{userDetail.user.country ?? translateUI("Not set")}</span></div>
-                  <div className="profile-readonly-row"><span>{<LocalizedText text={"Display currency"}/>}</span><span>{"USD"}</span></div>
                 </section>
 
                 <section className="panel admin-panel">
