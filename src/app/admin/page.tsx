@@ -1002,13 +1002,6 @@ function AdminPageInner() {
                 </section>
 
                 <section className="panel admin-panel">
-                  <SectionHeadSimple title={translateUI("Recent transactions")}/>
-                  <div className="table-scroll"><table className="data-table"><thead><tr><th>{<LocalizedText text={"Description"}/>}</th><th>{<LocalizedText text={"Type"}/>}</th><th>{<LocalizedText text={"Amount"}/>}</th><th>{<LocalizedText text={"Date"}/>}</th></tr></thead><tbody>
-                    {userDetail.transactions.map(t => <tr key={t.id}><td>{t.description}</td><td className="capitalize">{t.type.replace("_", " ")}</td><td className="table-strong">{money(Number(t.amount))}</td><td className="muted-cell">{new Date(t.createdAt).toLocaleDateString()}</td></tr>)}
-                  </tbody></table>{userDetail.transactions.length === 0 && <div className="empty-state"><span className="empty-icon"><CreditCard size={27}/></span><h3>{<LocalizedText text={"No transactions yet"}/>}</h3><p>{<LocalizedText text={"&nbsp;"}/>}</p></div>}</div>
-                </section>
-
-                <section className="panel admin-panel">
                   <SectionHeadSimple title={translateUI("Deposit & withdrawal requests")}/>
                   <div className="admin-account-list">
                     {[...userDetail.depositRequests.map(r => ({ ...r, kind: "Deposit" })), ...userDetail.withdrawalRequests.map(r => ({ ...r, kind: "Withdrawal" }))].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(r => <div className="admin-account-item" key={`${r.kind}-${r.id}`}>
