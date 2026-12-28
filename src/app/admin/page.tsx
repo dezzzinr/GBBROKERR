@@ -994,12 +994,7 @@ function AdminPageInner() {
               </div>
 
               <div style={{ display: "flex", flexDirection: "column", gap: 18, minWidth: 0 }}>
-                <section className="panel admin-panel">
-                  <SectionHeadSimple title={translateUI("Recent trades")}/>
-                  <div className="table-scroll"><table className="data-table"><thead><tr><th>{<LocalizedText text={"Asset"}/>}</th><th>{<LocalizedText text={"Side"}/>}</th><th>{<LocalizedText text={"Qty"}/>}</th><th>{<LocalizedText text={"Price"}/>}</th><th>{<LocalizedText text={"Total"}/>}</th><th>{<LocalizedText text={"Date"}/>}</th></tr></thead><tbody>
-                    {userDetail.trades.map(t => <tr key={t.id}><td className="table-strong">{t.symbol}{t.placedBy && <span className="placed-by-support-badge"> <UserRound size={11}/> {<LocalizedText text={"Admin"}/>}</span>}</td><td className="capitalize">{t.side}</td><td>{Number(t.quantity)}</td><td>{marketPrice(Number(t.price))}</td><td className="table-strong">{money(Number(t.total))}</td><td className="muted-cell">{new Date(t.createdAt).toLocaleDateString()}</td></tr>)}
-                  </tbody></table>{userDetail.trades.length === 0 && <div className="empty-state"><span className="empty-icon"><History size={27}/></span><h3>{<LocalizedText text={"No trades yet"}/>}</h3><p>{<LocalizedText text={"&nbsp;"}/>}</p></div>}</div>
-                </section>
+                
 
                 <section className="panel admin-panel">
                   <SectionHeadSimple title={translateUI("Deposit & withdrawal requests")}/>
