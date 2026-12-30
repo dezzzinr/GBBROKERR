@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       type: "deposit_submitted",
       title: "Deposit request submitted",
-      message: `Your ${fmt.money(amount)} deposit request via ${method} was submitted and is awaiting admin review.`,
+      message: `Your ${fmt.money(amount)} deposit request via ${method} was submitted and is awaiting review.`,
     });
 
     return NextResponse.json({ success: true, id: row.id, message: "Deposit request submitted for review. Your balance updates once an admin verifies your receipt." });

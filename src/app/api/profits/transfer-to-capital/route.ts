@@ -9,7 +9,7 @@ import { notifyUser } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
-const deniedMessage = "You cannot withdraw profits to capital because your trade has not been marked as completed by an admin.";
+const deniedMessage = "Your withdrawal cannot be processed while your trade is still active. Please wait until the trade is completed, then try your withdrawal again.";
 
 export async function POST(request: NextRequest) {
   try {

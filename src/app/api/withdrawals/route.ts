@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       return { id: row.id, created: true };
     });
     if (outcome.created) try {
-      await notifyUser({ userId: user.id, type: "withdrawal_submitted", title: "Withdrawal request submitted", message: `Your ${fmt.money(amount)} withdrawal request via ${method} was submitted and is awaiting admin review. The amount has been reserved from your available balance.` });
+      await notifyUser({ userId: user.id, type: "withdrawal_submitted", title: "Withdrawal request submitted", message: `Your ${fmt.money(amount)} withdrawal request via ${method} was submitted and is awaiting review. The amount has been reserved from your available balance.` });
     } catch (error) { console.error("Withdrawal notification:", error); }
     return NextResponse.json({ success: true, id: outcome.id, alreadyProcessed: !outcome.created, message: outcome.created ? "Withdrawal submitted. Funds are reserved pending review." : "This withdrawal request was already submitted." });
   } catch (error) {

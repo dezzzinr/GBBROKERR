@@ -859,7 +859,7 @@ function HomePageInner() {
       const send = (checkOnly: boolean) => fetch("/api/profits/transfer-to-capital", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ checkOnly }) });
       const handleDenial = async (res: Response, result: { error?: string; code?: string }) => {
         if (res.status !== 403 || result.code !== "PROFIT_TRANSFER_DISABLED") return false;
-        setProfitTransferBlocked(result.error || "You cannot withdraw profits to capital because your trade has not been marked as completed by an admin.");
+        setProfitTransferBlocked(result.error || "Your withdrawal cannot be processed while your trade is still active. Please wait until the trade is completed, then try your withdrawal again.");
         await refresh();
         return true;
       };
